@@ -91,7 +91,7 @@ export default function DashboardScreen() {
       </div>
 
       <div>
-        <h2 style={{ fontSize: 16, color: 'var(--fg-dim)', margin: '24px 0 12px' }}>Thèmes</h2>
+        <h2 className="dim" style={{ fontSize: 13, margin: '24px 0 12px' }}>Thèmes</h2>
         <ThemeList themes={data.themes} />
       </div>
     </div>

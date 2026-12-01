@@ -11,11 +11,11 @@ export default function WeekDots({ days }) {
               width: 14,
               height: 14,
               borderRadius: '50%',
-              background: done ? 'var(--accent-green)' : 'var(--border)',
+              background: done ? 'var(--accent)' : 'var(--line)',
               margin: '0 auto 4px',
             }}
           />
-          <div style={{ fontSize: 11, color: 'var(--fg-dim)' }}>{LABELS[i]}</div>
+          <div style={{ fontSize: 11, color: 'var(--ink-soft)' }}>{LABELS[i]}</div>
         </div>
       ))}
     </div>

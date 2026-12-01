@@ -82,35 +82,14 @@ export default function CardForm({
 
   return (
     <div
-      style={{
-        position: 'fixed',
-        inset: 0,
-        background: 'rgba(0,0,0,0.55)',
-        zIndex: 100,
-        display: 'flex',
-        alignItems: 'flex-start',
-        justifyContent: 'center',
-        padding: 16,
-        overflowY: 'auto',
-      }}
+      className="modal-voile scrollable"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose?.();
       }}
     >
       <form
         onSubmit={onSubmit}
-        style={{
-          background: 'var(--bg-card)',
-          border: '1px solid var(--border)',
-          borderRadius: 'var(--radius)',
-          padding: 20,
-          maxWidth: 560,
-          width: '100%',
-          marginTop: 40,
-          display: 'flex',
-          flexDirection: 'column',
-          gap: 14,
-        }}
+        className="modal large"
       >
         <h2 style={{ margin: 0 }}>{isEdit ? 'Éditer une carte' : 'Nouvelle carte'}</h2>
 
@@ -197,19 +176,19 @@ export default function CardForm({
         )}
 
         {error && (
-          <p style={{ color: 'var(--danger, #e57373)', margin: 0, fontSize: 14 }}>{error}</p>
+          <p style={{ color: 'var(--danger)', margin: 0, fontSize: 14 }}>{error}</p>
         )}
 
         <div style={{ display: 'flex', gap: 8, justifyContent: 'space-between', flexWrap: 'wrap' }}>
           <div style={{ display: 'flex', gap: 8 }}>
             <button type="button" onClick={onClose} disabled={busy}>Annuler</button>
             {isEdit && (
-              <button type="button" onClick={onDelete} disabled={busy} style={{ color: 'var(--danger, #e57373)' }}>
+              <button type="button" onClick={onDelete} disabled={busy} style={{ color: 'var(--danger)' }}>
                 Supprimer
               </button>
             )}
           </div>
-          <button type="submit" disabled={busy}>
+          <button type="submit" className="primary" disabled={busy}>
             {busy ? '…' : isEdit ? 'Enregistrer' : 'Créer'}
           </button>
         </div>

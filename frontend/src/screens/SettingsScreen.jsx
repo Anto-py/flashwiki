@@ -58,7 +58,7 @@ export default function SettingsScreen() {
   return (
     <div className="screen stack">
       <div className="screen-header">
-        <button onClick={() => navigate('/')} style={{ background: 'transparent', border: 'none', padding: 0 }}>
+        <button className="retour" onClick={() => navigate('/')}>
           ← Retour
         </button>
         <h1 className="screen-title">Paramètres</h1>
@@ -105,17 +105,14 @@ export default function SettingsScreen() {
           {shuffling ? 'Mélange…' : hasToken ? 'Mélanger maintenant' : 'Se connecter pour mélanger'}
         </button>
         {shuffleStatus && (
-          <p style={{ fontSize: 13, marginTop: 12, color: shuffleStatus.startsWith('✓') ? 'var(--accent-green, #4caf50)' : 'var(--danger, #e57373)' }}>
+          <p style={{ fontSize: 13, marginTop: 12, color: shuffleStatus.startsWith('✓') ? 'var(--accent)' : 'var(--danger)' }}>
             {shuffleStatus}
           </p>
         )}
       </div>
 
       {hasToken && (
-        <button
-          onClick={logout}
-          style={{ background: 'transparent', border: '1px solid var(--border)', fontSize: 13 }}
-        >
+        <button className="btn-fantome" onClick={logout}>
           Se déconnecter
         </button>
       )}

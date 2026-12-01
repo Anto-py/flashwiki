@@ -5,10 +5,10 @@ import Card from '../components/Card.jsx';
 import { useOfflineQueue } from '../hooks/useOfflineQueue.js';
 
 const RATING_BUTTONS = [
-  { value: 1, label: 'Encore', color: 'var(--accent-red)' },
-  { value: 2, label: 'Difficile', color: '#e08e3c' },
-  { value: 3, label: 'Bon', color: 'var(--accent-blue)' },
-  { value: 4, label: 'Facile', color: 'var(--accent-green)' },
+  { value: 1, label: 'Encore', className: 'rating-again' },
+  { value: 2, label: 'Difficile', className: 'rating-hard' },
+  { value: 3, label: 'Bon', className: 'rating-good' },
+  { value: 4, label: 'Facile', className: 'rating-easy' },
 ];
 
 export default function ReviewScreen() {
@@ -37,7 +37,7 @@ export default function ReviewScreen() {
   if (error) {
     return (
       <div className="screen">
-        <button onClick={() => navigate('/')}>← Retour</button>
+        <button className="retour" onClick={() => navigate('/')}>← Retour</button>
         <div className="error-banner">{error}</div>
       </div>
     );
@@ -81,14 +81,14 @@ export default function ReviewScreen() {
   return (
     <div className="screen stack">
       <div className="screen-header">
-        <button onClick={() => navigate('/')} style={{ background: 'transparent', border: 'none', padding: 0 }}>
+        <button className="retour" onClick={() => navigate('/')}>
           ← Retour
         </button>
         <span className="dim">{index + 1} / {cards.length}</span>
       </div>
 
       {!online && (
-        <div className="error-banner" style={{ background: 'rgba(255, 209, 102, 0.15)', borderColor: 'var(--accent)', color: 'var(--accent)' }}>
+        <div className="warning-banner">
           Hors ligne — ratings mis en file d'attente
         </div>
       )}
@@ -103,34 +103,27 @@ export default function ReviewScreen() {
       <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', fontSize: 13 }}>
         <button
           type="button"
+          className="btn-fantome"
           onClick={() => requestEdit?.(current)}
-          style={{ background: 'transparent', border: '1px solid var(--border)', padding: '6px 10px' }}
         >
           Éditer
         </button>
         <button
           type="button"
+          className="btn-fantome"
           onClick={() => requestCreate?.(current.source_file)}
-          style={{ background: 'transparent', border: '1px solid var(--border)', padding: '6px 10px' }}
         >
           + sur ce thème
         </button>
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 8 }}>
+      <div className="ratings">
         {RATING_BUTTONS.map((b) => (
           <button
             key={b.value}
+            className={b.className}
             onClick={() => handleRate(b.value)}
             disabled={submitting}
-            style={{
-              padding: '14px 4px',
-              fontSize: 13,
-              fontWeight: 600,
-              background: b.color,
-              color: '#1f1f2e',
-              border: 'none',
-            }}
           >
             {b.label}
           </button>

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-export default function LoginModal({ onLogin, onClose, canCancel = true }) {
+export default function LoginModal({ onLogin, onClose, canCancel = true, gate = false }) {
   const [password, setPassword] = useState('');
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -21,35 +21,13 @@ export default function LoginModal({ onLogin, onClose, canCancel = true }) {
 
   return (
     <div
-      style={{
-        position: 'fixed',
-        inset: 0,
-        background: 'rgba(0,0,0,0.55)',
-        zIndex: 110,
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        padding: 16,
-      }}
+      className={gate ? 'gate' : 'modal-voile'}
       onClick={(e) => {
         if (canCancel && e.target === e.currentTarget) onClose?.();
       }}
     >
-      <form
-        onSubmit={onSubmit}
-        style={{
-          background: 'var(--bg-card)',
-          border: '1px solid var(--border)',
-          borderRadius: 'var(--radius)',
-          padding: 24,
-          maxWidth: 400,
-          width: '100%',
-          display: 'flex',
-          flexDirection: 'column',
-          gap: 14,
-        }}
-      >
-        <h2 style={{ margin: 0 }}>{canCancel ? 'Connexion' : 'FlashWiki'}</h2>
+      <form onSubmit={onSubmit} className="modal">
+        <h2 className="screen-title" style={{ margin: 0 }}>{canCancel ? 'Connexion' : 'FlashWiki'}</h2>
         <p className="dim" style={{ margin: 0, fontSize: 14 }}>
           {canCancel
             ? 'Mot de passe requis pour créer, éditer ou supprimer des cartes.'
@@ -64,13 +42,13 @@ export default function LoginModal({ onLogin, onClose, canCancel = true }) {
           required
         />
         {error && (
-          <p style={{ color: 'var(--danger, #e57373)', margin: 0, fontSize: 14 }}>{error}</p>
+          <p style={{ color: 'var(--danger)', margin: 0, fontSize: 14 }}>{error}</p>
         )}
         <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
           {canCancel && (
             <button type="button" onClick={onClose} disabled={busy}>Annuler</button>
           )}
-          <button type="submit" disabled={busy}>{busy ? '…' : 'Se connecter'}</button>
+          <button type="submit" className="primary" disabled={busy}>{busy ? '…' : 'Se connecter'}</button>
         </div>
       </form>
     </div>

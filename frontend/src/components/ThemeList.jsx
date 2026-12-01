@@ -12,27 +12,16 @@ export default function ThemeList({ themes }) {
           <button
             key={t.theme}
             onClick={() => navigate(`/review?theme=${encodeURIComponent(t.theme)}`)}
-            style={{
-              display: 'block',
-              width: '100%',
-              textAlign: 'left',
-              padding: 16,
-              background: 'var(--bg-card)',
-              border: '1px solid var(--border)',
-              borderRadius: 'var(--radius)',
-            }}
+            className="theme-item"
           >
-            <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 8 }}>
+            <div className="theme-row">
               <strong>{t.theme}</strong>
               <span className="dim">{t.due} / {t.total}</span>
             </div>
-            <div style={{ height: 6, background: 'var(--border)', borderRadius: 3, overflow: 'hidden' }}>
+            <div className="progress-track">
               <div
-                style={{
-                  width: `${ratio * 100}%`,
-                  height: '100%',
-                  background: ratio > 0 ? 'var(--accent-red)' : 'var(--accent-green)',
-                }}
+                className={ratio > 0 ? 'progress-fill dues' : 'progress-fill'}
+                style={{ width: `${ratio * 100}%` }}
               />
             </div>
           </button>

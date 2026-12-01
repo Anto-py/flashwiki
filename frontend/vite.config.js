@@ -12,8 +12,8 @@ export default defineConfig({
         name: 'FlashWiki',
         short_name: 'FlashWiki',
         description: 'Flashcards FSRS depuis ton wiki Obsidian',
-        theme_color: '#1f1f2e',
-        background_color: '#1f1f2e',
+        theme_color: '#fcfbf7',
+        background_color: '#fcfbf7',
         display: 'standalone',
         start_url: '/',
         icons: [

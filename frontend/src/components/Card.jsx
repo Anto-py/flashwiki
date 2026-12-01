@@ -43,7 +43,7 @@ export default function Card({ front, back, explanation, type, onFlip }) {
             <div>{back}</div>
           )}
           {explanation && (
-            <p style={{ marginTop: 16, fontSize: 14, color: 'var(--fg-dim)' }}>{explanation}</p>
+            <p style={{ marginTop: 16, fontSize: 14, color: 'var(--ink-soft)' }}>{explanation}</p>
           )}
         </Face>
       </div>
@@ -57,19 +57,11 @@ export default function Card({ front, back, explanation, type, onFlip }) {
 function Face({ front, children }) {
   return (
     <div
+      className="face"
       style={{
         position: front ? 'relative' : 'absolute',
         top: 0, left: 0, width: '100%', minHeight: 280,
         backfaceVisibility: 'hidden',
-        background: 'var(--bg-card)',
-        border: '1px solid var(--border)',
-        borderRadius: 'var(--radius)',
-        padding: 24,
-        display: 'flex',
-        flexDirection: 'column',
-        justifyContent: 'center',
-        fontSize: 18,
-        lineHeight: 1.5,
         transform: front ? 'rotateY(0)' : 'rotateY(180deg)',
       }}
     >

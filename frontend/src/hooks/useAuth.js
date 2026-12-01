@@ -21,6 +21,11 @@ export function useAuth() {
 
   const login = useCallback(async (password) => {
     const res = await loginRequest(password);
+    // Écrit localStorage tout de suite : les écrans enfants lisent le jeton
+    // dès leur montage, avant l'effet ci-dessus.
+    try {
+      localStorage.setItem(STORAGE_KEY, res.token);
+    } catch {}
     setToken(res.token);
     return res.token;
   }, []);

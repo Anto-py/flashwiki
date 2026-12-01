@@ -64,7 +64,7 @@ function Layout() {
   const requestLogin = useCallback(() => setLoginOpen(true), []);
 
   if (!hasToken) {
-    return <LoginModal onLogin={handleLogin} canCancel={false} />;
+    return <LoginModal onLogin={handleLogin} canCancel={false} gate />;
   }
 
   return (
@@ -72,26 +72,10 @@ function Layout() {
       <Outlet context={{ requestEdit, requestCreate, requestLogin, hasToken, token, logout }} />
 
       <button
+        className="fab"
         onClick={() => requestCreate()}
         aria-label="Nouvelle carte"
         title="Nouvelle carte"
-        style={{
-          position: 'fixed',
-          right: 20,
-          bottom: 20,
-          width: 56,
-          height: 56,
-          borderRadius: '50%',
-          background: 'var(--accent)',
-          color: '#1f1f2e',
-          fontSize: 32,
-          fontWeight: 700,
-          border: 'none',
-          cursor: 'pointer',
-          zIndex: 50,
-          boxShadow: '0 4px 12px rgba(0,0,0,0.35)',
-          lineHeight: 1,
-        }}
       >
         +
       </button>
