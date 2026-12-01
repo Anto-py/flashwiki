@@ -1,12 +1,11 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <rect width="64" height="64" rx="14" fill="#0d1617"/>
-  <g transform="rotate(10 32 32)">
-    <rect x="22" y="12" width="30" height="21" rx="4" fill="#e3a535"/>
-  </g>
-  <g transform="rotate(-7 32 40)">
-    <rect x="10" y="25" width="34" height="24" rx="4" fill="#f2efe6" stroke="#127676" stroke-width="2.5"/>
-    <line x1="16" y1="33" x2="38" y2="33" stroke="#0d1617" stroke-width="2.4"/>
-    <line x1="16" y1="39" x2="38" y2="39" stroke="#0d1617" stroke-width="2.4"/>
-    <line x1="16" y1="45" x2="29" y2="45" stroke="#0d1617" stroke-width="2.4"/>
+  <path d="M16,0 H58 A6,6 0 0 1 64,6 V48 A16,16 0 0 1 48,64 H6 A6,6 0 0 1 0,58 V16 A16,16 0 0 1 16,0 Z" fill="#0D1617"/>
+  <path d="M16,0 H58 A6,6 0 0 1 64,6 V48 A16,16 0 0 1 48,64 H6 A6,6 0 0 1 0,58 V16 A16,16 0 0 1 16,0 Z" transform="translate(4 4) scale(0.875)" fill="none" stroke="#127676" stroke-width="2.5" vector-effect="non-scaling-stroke"/>
+  <g transform="translate(32.0 35.0) scale(1.12) translate(-32.0 -35.0)">
+    <rect x="24" y="12" width="26" height="19" rx="3" transform="rotate(12 37 21)" fill="#E3A535"/>
+    <g transform="rotate(-8 29 37)">
+      <rect x="12" y="24" width="34" height="25" rx="3.5" fill="#F2EFE6" stroke="#127676" stroke-width="2"/>
+      <path d="M31,27.5 L21.5,38.5 H28 L25,46.5 L36.5,34 H30 L33.5,27.5 Z" fill="#E4632E"/>
+    </g>
   </g>
 </svg>
