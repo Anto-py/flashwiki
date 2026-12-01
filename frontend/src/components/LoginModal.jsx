@@ -1,6 +1,7 @@
 import { useState } from 'react';
 
 export default function LoginModal({ onLogin, onClose, canCancel = true, gate = false }) {
+  const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -10,7 +11,7 @@ export default function LoginModal({ onLogin, onClose, canCancel = true, gate = 
     setError(null);
     setBusy(true);
     try {
-      await onLogin(password);
+      await onLogin(username.trim().toLowerCase(), password);
       onClose?.();
     } catch (err) {
       setError(err.message || 'Mot de passe incorrect');
@@ -30,15 +31,24 @@ export default function LoginModal({ onLogin, onClose, canCancel = true, gate = 
         <h2 className="screen-title" style={{ margin: 0 }}>{canCancel ? 'Connexion' : 'FlashWiki'}</h2>
         <p className="dim" style={{ margin: 0, fontSize: 14 }}>
           {canCancel
-            ? 'Mot de passe requis pour créer, éditer ou supprimer des cartes.'
-            : 'Mot de passe requis pour accéder à l\'application.'}
+            ? 'Identifiant et mot de passe requis pour créer, éditer ou supprimer des cartes.'
+            : 'Identifiant et mot de passe requis pour accéder à l\'application.'}
         </p>
+        <input
+          type="text"
+          value={username}
+          onChange={(e) => setUsername(e.target.value)}
+          placeholder="Identifiant"
+          autoComplete="username"
+          autoFocus
+          required
+        />
         <input
           type="password"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
           placeholder="Mot de passe"
-          autoFocus
+          autoComplete="current-password"
           required
         />
         {error && (

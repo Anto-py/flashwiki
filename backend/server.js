@@ -9,6 +9,8 @@ import sessionRouter from './routes/session.js';
 import summaryRouter from './routes/summary.js';
 import settingsRouter from './routes/settings.js';
 import authRouter from './routes/auth.js';
+import tokensRouter from './routes/tokens.js';
+import decksRouter from './routes/decks.js';
 import cardsRouter from './routes/cards.js';
 import { requireAuth } from './lib/auth.js';
 
@@ -27,18 +29,17 @@ app.use(express.json());
 
 app.get('/api/health', (_req, res) => res.json({ ok: true }));
 
-const PUBLIC_API_PATHS = new Set(['/api/health', '/api/auth/login']);
-app.use((req, res, next) => {
-  if (!req.path.startsWith('/api/')) return next();
-  if (PUBLIC_API_PATHS.has(req.path)) return next();
-  return requireAuth(req, res, next);
-});
+// Routes publiques ou à jeton d'import propre : montées avant le garde global.
+app.use('/api/auth', authRouter);
+app.use('/api/tokens', tokensRouter);
+app.use('/api/decks', decksRouter);
 
+// Tout le reste de l'API exige une session.
+app.use('/api', requireAuth);
 app.use('/api/dashboard', dashboardRouter);
 app.use('/api/session', sessionRouter);
 app.use('/api/summary', summaryRouter);
 app.use('/api/settings', settingsRouter);
-app.use('/api/auth', authRouter);
 app.use('/api/cards', cardsRouter);
 
 const frontendDist = path.resolve(__dirname, '..', 'frontend', 'dist');

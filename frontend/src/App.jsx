@@ -47,8 +47,8 @@ function Layout() {
     [hasToken]
   );
 
-  const handleLogin = async (password) => {
-    await login(password);
+  const handleLogin = async (username, password) => {
+    await login(username, password);
     setLoginOpen(false);
     if (pendingFormState) {
       setFormState(pendingFormState);

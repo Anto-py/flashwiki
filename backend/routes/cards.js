@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { pool, query } from '../db/client.js';
-import { requireAuth } from '../lib/auth.js';
+import { getDefaultDeckId } from '../lib/decks.js';
 import { recomputeIntroOrder } from '../lib/shuffle.js';
 
 const router = Router();
@@ -21,16 +21,19 @@ function validateCardBody(body, { partial = false } = {}) {
   return errors;
 }
 
-router.get('/wiki-files', async (_req, res, next) => {
+router.get('/wiki-files', async (req, res, next) => {
   try {
-    const { rows } = await query('SELECT id, path FROM wiki_files ORDER BY path ASC');
+    const { rows } = await query(
+      'SELECT id, path FROM wiki_files WHERE user_id = $1 ORDER BY path ASC',
+      [req.userId]
+    );
     res.json({ files: rows });
   } catch (err) {
     next(err);
   }
 });
 
-router.post('/', requireAuth, async (req, res, next) => {
+router.post('/', async (req, res, next) => {
   const { source_file, type, front, back, explanation } = req.body || {};
   if (typeof source_file !== 'string' || source_file.trim().length === 0) {
     return res.status(400).json({ error: 'source_file required' });
@@ -39,24 +42,28 @@ router.post('/', requireAuth, async (req, res, next) => {
   if (errs.length) return res.status(400).json({ error: errs.join('; ') });
 
   try {
-    const check = await query('SELECT 1 FROM wiki_files WHERE path = $1', [source_file]);
+    const check = await query(
+      'SELECT 1 FROM wiki_files WHERE path = $1 AND user_id = $2',
+      [source_file, req.userId]
+    );
     if (check.rowCount === 0) {
       return res.status(400).json({ error: 'source_file does not match any wiki_files row' });
     }
+    const deckId = await getDefaultDeckId(req.userId);
     const { rows } = await query(
-      `INSERT INTO cards (source_file, type, front, back, explanation, source)
-       VALUES ($1, $2, $3, $4, $5, 'manual')
+      `INSERT INTO cards (user_id, deck_id, source_file, type, front, back, explanation, source)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, 'manual')
        RETURNING *`,
-      [source_file, type, front, back, explanation ?? null]
+      [req.userId, deckId, source_file, type, front, back, explanation ?? null]
     );
-    await recomputeIntroOrder();
+    await recomputeIntroOrder(req.userId);
     res.status(201).json({ card: rows[0] });
   } catch (err) {
     next(err);
   }
 });
 
-router.put('/:id', requireAuth, async (req, res, next) => {
+router.put('/:id', async (req, res, next) => {
   const id = Number(req.params.id);
   if (!Number.isInteger(id) || id < 1) return res.status(400).json({ error: 'invalid id' });
 
@@ -79,27 +86,28 @@ router.put('/:id', requireAuth, async (req, res, next) => {
   if (sets.length === 1) return res.status(400).json({ error: 'nothing to update' });
 
   params.push(id);
-  const sql = `UPDATE cards SET ${sets.join(', ')} WHERE id = $${params.length} RETURNING *`;
+  params.push(req.userId);
+  const sql = `UPDATE cards SET ${sets.join(', ')} WHERE id = $${params.length - 1} AND user_id = $${params.length} RETURNING *`;
 
   try {
     const { rows, rowCount } = await query(sql, params);
     if (rowCount === 0) return res.status(404).json({ error: 'card not found' });
-    if (reset_fsrs === true) await recomputeIntroOrder();
+    if (reset_fsrs === true) await recomputeIntroOrder(req.userId);
     res.json({ card: rows[0] });
   } catch (err) {
     next(err);
   }
 });
 
-router.delete('/:id', requireAuth, async (req, res, next) => {
+router.delete('/:id', async (req, res, next) => {
   const id = Number(req.params.id);
   if (!Number.isInteger(id) || id < 1) return res.status(400).json({ error: 'invalid id' });
 
   const client = await pool.connect();
   try {
     await client.query('BEGIN');
-    await client.query('DELETE FROM review_log WHERE card_id = $1', [id]);
-    const del = await client.query('DELETE FROM cards WHERE id = $1', [id]);
+    await client.query('DELETE FROM review_log WHERE card_id = $1 AND user_id = $2', [id, req.userId]);
+    const del = await client.query('DELETE FROM cards WHERE id = $1 AND user_id = $2', [id, req.userId]);
     await client.query('COMMIT');
     if (del.rowCount === 0) return res.status(404).json({ error: 'card not found' });
     res.json({ ok: true });
@@ -111,9 +119,9 @@ router.delete('/:id', requireAuth, async (req, res, next) => {
   }
 });
 
-router.post('/reshuffle', requireAuth, async (_req, res, next) => {
+router.post('/reshuffle', async (req, res, next) => {
   try {
-    const result = await recomputeIntroOrder();
+    const result = await recomputeIntroOrder(req.userId);
     res.json(result);
   } catch (err) {
     next(err);

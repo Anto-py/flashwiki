@@ -1,6 +1,6 @@
 import { useNavigate } from 'react-router-dom';
 
-export default function ThemeList({ themes }) {
+export default function ThemeList({ themes, paquet = null }) {
   const navigate = useNavigate();
   if (!themes?.length) return <p className="dim">Aucune fiche pour l'instant.</p>;
 
@@ -11,7 +11,7 @@ export default function ThemeList({ themes }) {
         return (
           <button
             key={t.theme}
-            onClick={() => navigate(`/review?theme=${encodeURIComponent(t.theme)}`)}
+            onClick={() => navigate(`/review?theme=${encodeURIComponent(t.theme)}${paquet ? `&paquet=${encodeURIComponent(paquet)}` : ''}`)}
             className="theme-item"
           >
             <div className="theme-row">

@@ -1,4 +1,8 @@
 const BASE = '/api';
+
+// Erreur réseau (pas de réponse) ou erreur serveur 5xx : la requête peut
+// être rejouée. Une erreur 4xx est définitive (le serveur a tranché).
+export const isRetriableError = (err) => !err || err.status === undefined || err.status >= 500;
 const TOKEN_STORAGE_KEY = 'flash_wiki_auth_token';
 
 function getStoredToken() {
@@ -31,15 +35,18 @@ async function request(path, options = {}, token = undefined) {
   return res.json();
 }
 
-export const getDashboard = () => request('/dashboard');
-export const getSessionCards = (limit, theme, ahead = false) => {
+export const getDashboard = (paquet) =>
+  request(`/dashboard${paquet ? `?paquet=${encodeURIComponent(paquet)}` : ''}`);
+export const getSessionCards = (limit, theme, ahead = false, paquet = null) => {
   const params = new URLSearchParams();
   if (limit) params.set('limit', limit);
   if (theme) params.set('theme', theme);
   if (ahead) params.set('ahead', '1');
+  if (paquet) params.set('paquet', paquet);
   const qs = params.toString();
   return request(`/session/cards${qs ? `?${qs}` : ''}`);
 };
+export const getDecks = () => request('/decks');
 export const rateCard = (id, rating, reviewedAt) =>
   request(`/session/cards/${id}/rate`, {
     method: 'POST',
@@ -51,8 +58,9 @@ export const getSettings = () => request('/settings');
 export const updateSettings = (data) =>
   request('/settings', { method: 'PUT', body: JSON.stringify(data) });
 
-export const login = (password) =>
-  request('/auth/login', { method: 'POST', body: JSON.stringify({ password }) }, null);
+export const login = (username, password) =>
+  request('/auth/login', { method: 'POST', body: JSON.stringify({ username, password }) }, null);
+export const logoutRequest = () => request('/auth/logout', { method: 'POST' });
 
 export const getWikiFiles = () => request('/cards/wiki-files');
 

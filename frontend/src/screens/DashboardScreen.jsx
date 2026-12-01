@@ -1,17 +1,20 @@
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { getDashboard } from '../api/client.js';
 import WeekDots from '../components/WeekDots.jsx';
 import ThemeList from '../components/ThemeList.jsx';
 
 export default function DashboardScreen() {
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const paquet = searchParams.get('paquet') || null;
   const [data, setData] = useState(null);
   const [error, setError] = useState(null);
 
   useEffect(() => {
-    getDashboard().then(setData).catch((e) => setError(e.message));
-  }, []);
+    setData(null);
+    getDashboard(paquet).then(setData).catch((e) => setError(e.message));
+  }, [paquet]);
 
   if (error) {
     return (
@@ -37,11 +40,43 @@ export default function DashboardScreen() {
   const total = (data.due_count ?? 0) + (data.new_available ?? 0);
   const ahead = data.ahead_count ?? 0;
   const hasAnything = total > 0 || ahead > 0;
-  const reviewHref = total > 0 ? '/review' : '/review?ahead=1';
+  const reviewQuery = paquet ? `?paquet=${encodeURIComponent(paquet)}` : '';
+  const reviewHref = total > 0 ? `/review${reviewQuery}` : `/review${reviewQuery ? `${reviewQuery}&ahead=1` : '?ahead=1'}`;
+  const decks = data.decks ?? [];
+
+  const selectDeck = (slug) => {
+    if (slug) setSearchParams({ paquet: slug });
+    else setSearchParams({});
+  };
 
   return (
     <div className="screen stack">
       <Header onSettings={() => navigate('/settings')} />
+
+      {decks.length > 1 && (
+        <div className="deck-chips" role="group" aria-label="Paquet de cartes">
+          <button
+            type="button"
+            className="deck-chip"
+            aria-pressed={paquet === null}
+            onClick={() => selectDeck(null)}
+          >
+            Tous
+          </button>
+          {decks.map((d) => (
+            <button
+              key={d.slug}
+              type="button"
+              className="deck-chip"
+              aria-pressed={paquet === d.slug}
+              onClick={() => selectDeck(d.slug)}
+            >
+              {d.name}
+              <span className="deck-chip-count">{d.due}</span>
+            </button>
+          ))}
+        </div>
+      )}
 
       <div className="card-tile">
         {total === 0 ? (
@@ -83,7 +118,7 @@ export default function DashboardScreen() {
         </button>
         <button
           style={{ flex: 1 }}
-          onClick={() => navigate('/review?limit=5&ahead=1')}
+          onClick={() => navigate(`/review${reviewQuery ? `${reviewQuery}&limit=5&ahead=1` : '?limit=5&ahead=1'}`)}
           disabled={!hasAnything}
         >
           Juste 5
@@ -92,7 +127,7 @@ export default function DashboardScreen() {
 
       <div>
         <h2 className="dim" style={{ fontSize: 13, margin: '24px 0 12px' }}>Thèmes</h2>
-        <ThemeList themes={data.themes} />
+        <ThemeList themes={data.themes} paquet={paquet} />
       </div>
     </div>
   );

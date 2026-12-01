@@ -1,0 +1,14 @@
+{
+  "name": "flash-wiki",
+  "private": true,
+  "description": "Racine : seuls les scripts de vérification y vivent. Le backend est dans backend/, le frontend dans frontend/.",
+  "scripts": {
+    "lint": "oxlint backend frontend/src",
+    "test": "cd backend && node --test",
+    "verify": "bash scripts/verify.sh",
+    "review:file": "bash scripts/review_file.sh"
+  },
+  "devDependencies": {
+    "oxlint": "^1.96.0"
+  }
+}

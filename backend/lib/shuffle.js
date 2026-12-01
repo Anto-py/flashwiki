@@ -42,9 +42,10 @@ function interleave(packs) {
   return out;
 }
 
-export async function recomputeIntroOrder() {
+export async function recomputeIntroOrder(userId = 1) {
   const { rows } = await pool.query(
-    "SELECT id, source_file FROM cards WHERE state = 'new'"
+    "SELECT id, source_file FROM cards WHERE state = 'new' AND user_id = $1",
+    [userId]
   );
 
   const packs = {};
@@ -58,7 +59,7 @@ export async function recomputeIntroOrder() {
   const client = await pool.connect();
   try {
     await client.query('BEGIN');
-    await client.query("UPDATE cards SET intro_order = NULL WHERE state = 'new'");
+    await client.query("UPDATE cards SET intro_order = NULL WHERE state = 'new' AND user_id = $1", [userId]);
     for (let i = 0; i < orderedIds.length; i++) {
       await client.query('UPDATE cards SET intro_order = $1 WHERE id = $2', [
         i + 1,

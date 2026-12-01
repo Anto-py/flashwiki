@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams, useOutletContext } from 'react-router-dom';
-import { getSessionCards, rateCard } from '../api/client.js';
+import { getSessionCards, rateCard, isRetriableError } from '../api/client.js';
 import Card from '../components/Card.jsx';
 import { useOfflineQueue } from '../hooks/useOfflineQueue.js';
 
@@ -18,6 +18,7 @@ export default function ReviewScreen() {
   const theme = params.get('theme');
   const limitParam = Number(params.get('limit')) || null;
   const aheadParam = params.get('ahead') === '1';
+  const paquet = params.get('paquet');
 
   const [cards, setCards] = useState(null);
   const [index, setIndex] = useState(0);
@@ -26,18 +27,18 @@ export default function ReviewScreen() {
   const { enqueue, online } = useOfflineQueue();
 
   useEffect(() => {
-    getSessionCards(limitParam ?? 50, theme, aheadParam)
+    getSessionCards(limitParam ?? 50, theme, aheadParam, paquet)
       .then((res) => {
         setCards(res.cards);
-        if (res.cards.length === 0) navigate('/', { replace: true });
+        if (res.cards.length === 0) navigate(paquet ? `/?paquet=${encodeURIComponent(paquet)}` : '/', { replace: true });
       })
       .catch((e) => setError(e.message));
-  }, [theme, limitParam, aheadParam, navigate]);
+  }, [theme, limitParam, aheadParam, paquet, navigate]);
 
   if (error) {
     return (
       <div className="screen">
-        <button className="retour" onClick={() => navigate('/')}>← Retour</button>
+        <button className="retour" onClick={() => navigate(paquet ? `/?paquet=${encodeURIComponent(paquet)}` : '/')}>← Retour</button>
         <div className="error-banner">{error}</div>
       </div>
     );
@@ -63,7 +64,13 @@ export default function ReviewScreen() {
         await enqueue({ cardId: current.id, rating, reviewedAt });
       }
     } catch (err) {
-      await enqueue({ cardId: current.id, rating, reviewedAt });
+      if (isRetriableError(err)) {
+        await enqueue({ cardId: current.id, rating, reviewedAt });
+      } else {
+        setError(err.message || 'La notation a échoué');
+        setSubmitting(false);
+        return;
+      }
     } finally {
       const reviewedIds = JSON.parse(sessionStorage.getItem('session-card-ids') || '[]');
       reviewedIds.push(current.id);
@@ -81,7 +88,7 @@ export default function ReviewScreen() {
   return (
     <div className="screen stack">
       <div className="screen-header">
-        <button className="retour" onClick={() => navigate('/')}>
+        <button className="retour" onClick={() => navigate(paquet ? `/?paquet=${encodeURIComponent(paquet)}` : '/')}>
           ← Retour
         </button>
         <span className="dim">{index + 1} / {cards.length}</span>

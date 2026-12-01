@@ -1,5 +1,5 @@
 import { useEffect, useState, useCallback } from 'react';
-import { rateCard } from '../api/client.js';
+import { rateCard, isRetriableError } from '../api/client.js';
 
 const DB_NAME = 'flash-wiki';
 const STORE = 'pending-ratings';
@@ -52,12 +52,18 @@ async function dbDelete(id) {
 async function flushQueue() {
   const entries = await dbAll();
   for (const entry of entries) {
+    // Supprimer avant d'envoyer : deux flush concurrents ne peuvent pas
+    // rejouer la même entrée deux fois.
+    await dbDelete(entry.id);
     try {
       await rateCard(entry.cardId, entry.rating, entry.reviewedAt);
-      await dbDelete(entry.id);
     } catch (err) {
-      console.warn('[offline-queue] flush failed, keeping entry', entry.id, err);
-      break;
+      if (isRetriableError(err)) {
+        await dbAdd({ cardId: entry.cardId, rating: entry.rating, reviewedAt: entry.reviewedAt });
+        console.warn('[offline-queue] flush failed, entry kept', entry.cardId, err);
+        break;
+      }
+      console.warn('[offline-queue] dropping entry rejected by server', entry.cardId, err);
     }
   }
 }

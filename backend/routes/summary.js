@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { query } from '../db/client.js';
+import { THEME_SQL } from '../lib/themes.js';
 
 const router = Router();
 
@@ -20,12 +21,27 @@ router.get('/', async (req, res, next) => {
   }
 
   try {
+    // Restreint aux cartes du compte courant : les ids viennent du client.
+    const ownRes = await query(
+      'SELECT id FROM cards WHERE id = ANY($1::int[]) AND user_id = $2',
+      [ids, req.userId]
+    );
+    const ownIds = ownRes.rows.map((r) => r.id);
+    if (ownIds.length === 0) {
+      return res.json({
+        counts: { again: 0, hard: 0, good: 0, easy: 0 },
+        total: 0,
+        mature_percent: 0,
+        dominant_theme: null,
+      });
+    }
+
     const ratingsRes = await query(
       `SELECT DISTINCT ON (card_id) card_id, rating
          FROM review_log
-        WHERE card_id = ANY($1::int[])
+        WHERE card_id = ANY($1::int[]) AND user_id = $2
         ORDER BY card_id, reviewed_at DESC`,
-      [ids]
+      [ownIds, req.userId]
     );
 
     const counts = { again: 0, hard: 0, good: 0, easy: 0 };
@@ -36,18 +52,13 @@ router.get('/', async (req, res, next) => {
     }
 
     const themeRes = await query(
-      `SELECT
-         COALESCE(
-           NULLIF(split_part(replace(source_file, 'Memoire/_wiki/', ''), '/', 1), ''),
-           'autres'
-         ) AS theme,
-         COUNT(*)::int AS n
-       FROM cards
-       WHERE id = ANY($1::int[])
-       GROUP BY theme
-       ORDER BY n DESC
-       LIMIT 1`,
-      [ids]
+      `SELECT ${THEME_SQL} AS theme, COUNT(*)::int AS n
+         FROM cards
+        WHERE id = ANY($1::int[]) AND user_id = $2
+        GROUP BY theme
+        ORDER BY n DESC
+        LIMIT 1`,
+      [ownIds, req.userId]
     );
     const dominantTheme = themeRes.rows[0]?.theme ?? null;
 
@@ -58,11 +69,8 @@ router.get('/', async (req, res, next) => {
            COUNT(*) FILTER (WHERE stability > 21)::float AS mature,
            COUNT(*)::float AS total
          FROM cards
-         WHERE COALESCE(
-                 NULLIF(split_part(replace(source_file, 'Memoire/_wiki/', ''), '/', 1), ''),
-                 'autres'
-               ) = $1`,
-        [dominantTheme]
+         WHERE user_id = $1 AND (${THEME_SQL}) = $2`,
+        [req.userId, dominantTheme]
       );
       const { mature, total } = matureRes.rows[0];
       maturePercent = total > 0 ? Math.round((mature / total) * 100) : 0;

@@ -395,3 +395,44 @@ input[type='range'],
 input[type='checkbox'] {
   accent-color: var(--accent);
 }
+
+/* Sélecteur de paquet (choix exclusif) */
+.deck-chips {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: var(--gap);
+}
+
+.deck-chip {
+  border: 2px solid var(--accent);
+  border-radius: 8px;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-label);
+  font-weight: 500;
+  font-size: 13px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  padding: 8px 14px;
+  min-height: 40px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.deck-chip:hover {
+  background: var(--hover);
+}
+
+.deck-chip[aria-pressed="true"] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--paper);
+}
+
+.deck-chip-count {
+  font-family: var(--font-body);
+  font-size: 12px;
+  opacity: 0.75;
+}
