@@ -29,7 +29,10 @@ CREATE TABLE IF NOT EXISTS user_settings (
   updated_at TIMESTAMPTZ DEFAULT NOW()
 );
 
-INSERT INTO user_settings (id) VALUES (1) ON CONFLICT DO NOTHING;
+-- Pas d'ON CONFLICT : Postgres contrôle NOT NULL avant le conflit, et la
+-- migration 004 rend user_id obligatoire ; rejouée, l'insertion échouerait.
+INSERT INTO user_settings (id)
+  SELECT 1 WHERE NOT EXISTS (SELECT 1 FROM user_settings WHERE id = 1);
 
 CREATE TABLE IF NOT EXISTS review_log (
   id SERIAL PRIMARY KEY,
