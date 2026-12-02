@@ -249,3 +249,65 @@ test('une session révoquée par logout est refusée ensuite', async () => {
   const after = await fetch(`${BASE}/api/dashboard`, { headers: { 'X-Auth-Token': token } });
   assert.equal(after.status, 401);
 });
+
+test('replace_prefix : remplace les cartes d’une leçon, historique compris, sans toucher aux autres', async () => {
+  const tokenRes = await fetch(`${BASE}/api/tokens`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ username: BOB.username, password: BOB.password }),
+  });
+  const { token } = await tokenRes.json();
+  const put = (body) =>
+    fetch(`${BASE}/api/decks/code_academie/cards`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ deck_name: 'Code Académie', ...body }),
+    });
+  const carte = (external_id) => ({ external_id, theme: 'Fonctions', type: 'recto_verso', front: external_id, back: 'verso' });
+
+  // Anciennes cartes de deux leçons, dont une notée (historique présent).
+  await put({ cards: [carte('python-9-1/memo/1'), carte('python-9-1/memo/2'), carte('python-9-2/memo/1')] });
+  const { rows } = await admin.query(`SELECT id FROM cards WHERE external_id = 'python-9-1/memo/1'`);
+  const loginRes = await login(BOB);
+  const { token: sessionToken } = await loginRes.json();
+  const rate = await fetch(`${BASE}/api/session/cards/${rows[0].id}/rate`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-Auth-Token': sessionToken },
+    body: JSON.stringify({ rating: 3 }),
+  });
+  assert.equal(rate.status, 200);
+
+  // Nouvelles cartes de la leçon 9-1, identifiants stables.
+  const res = await put({
+    replace_prefix: 'python-9-1/',
+    cards: [carte('python-9-1/print-return'), carte('python-9-1/memo/2')],
+  });
+  assert.equal(res.status, 200);
+  const body = await res.json();
+  assert.deepEqual({ created: body.created, updated: body.updated, removed: body.removed }, { created: 1, updated: 1, removed: 1 });
+
+  const ids = await admin.query(
+    `SELECT external_id FROM cards WHERE external_id LIKE 'python-9-%' ORDER BY external_id`
+  );
+  assert.deepEqual(ids.rows.map((r) => r.external_id), ['python-9-1/memo/2', 'python-9-1/print-return', 'python-9-2/memo/1']);
+  const log = await admin.query('SELECT COUNT(*)::int AS n FROM review_log WHERE card_id = $1', [rows[0].id]);
+  assert.equal(log.rows[0].n, 0);
+});
+
+test('replace_prefix : une carte hors du préfixe est refusée', async () => {
+  const tokenRes = await fetch(`${BASE}/api/tokens`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ username: BOB.username, password: BOB.password }),
+  });
+  const { token } = await tokenRes.json();
+  const res = await fetch(`${BASE}/api/decks/code_academie/cards`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+    body: JSON.stringify({
+      replace_prefix: 'python-9-1/',
+      cards: [{ external_id: 'python-9-2/x', theme: 'T', type: 'recto_verso', front: 'a', back: 'b' }],
+    }),
+  });
+  assert.equal(res.status, 400);
+});

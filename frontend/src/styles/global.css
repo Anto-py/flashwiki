@@ -22,6 +22,7 @@
   --selection: rgba(227, 165, 53, 0.35);
   --font-body: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-label: 'Oswald', 'Arial Narrow', sans-serif;
+  --font-code: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
   /* Coins asymétriques doux : une surface et ce qu'elle contient inversent
      leur diagonale. */
   --r-surface: 12px 4px 12px 4px;
@@ -378,6 +379,60 @@ textarea {
   justify-content: center;
   font-size: 18px;
   line-height: 1.5;
+}
+
+/* Texte des cartes (lib/richtext.jsx) */
+.rich-p {
+  margin: 0 0 10px;
+  white-space: pre-wrap;
+}
+
+.rich-p:last-child {
+  margin-bottom: 0;
+}
+
+.rich-code,
+.rich-code-block {
+  font-family: var(--font-code);
+}
+
+.rich-code {
+  font-size: 0.88em;
+  background: var(--hover);
+  border-radius: 4px;
+  padding: 1px 5px;
+}
+
+.rich-code-block {
+  font-size: 15px;
+  line-height: 1.45;
+  background: var(--hover);
+  border-left: 3px solid var(--accent);
+  border-radius: 4px;
+  padding: 10px 12px;
+  margin: 0 0 10px;
+  white-space: pre;
+  overflow-x: auto;
+  min-width: 0;
+  max-width: 100%;
+  text-align: left;
+}
+
+.rich-hole {
+  border-bottom: 2px solid var(--accent);
+  padding: 0 12px;
+  display: inline-block;
+  min-width: 40px;
+}
+
+.rich-hole-revealed {
+  color: var(--accent);
+}
+
+.rich-explanation {
+  margin-top: 16px;
+  font-size: 14px;
+  color: var(--ink-soft);
 }
 
 /* Écran de connexion (pas de contenu derrière à estomper) */

@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { renderClozeFront, renderClozeBack } from '../lib/cloze.jsx';
+import { renderRich } from '../lib/richtext.jsx';
 
 export default function Card({ front, back, explanation, type, onFlip }) {
   const [flipped, setFlipped] = useState(false);
@@ -34,16 +34,14 @@ export default function Card({ front, back, explanation, type, onFlip }) {
         }}
       >
         <Face front>
-          {type === 'cloze' ? renderClozeFront(front) : <span>{front}</span>}
+          <div>{renderRich(front, { holes: type === 'cloze' })}</div>
         </Face>
         <Face>
-          {type === 'cloze' ? (
-            <div>{renderClozeBack(back)}</div>
-          ) : (
-            <div>{back}</div>
-          )}
+          {/* Verso d'une carte à trous : `**réponse**` (cartes du vault) ou
+              `<<réponse>>` révélé (cartes importées, sûr dans le code). */}
+          <div>{renderRich(back, { holes: type === 'cloze', reveal: true })}</div>
           {explanation && (
-            <p style={{ marginTop: 16, fontSize: 14, color: 'var(--ink-soft)' }}>{explanation}</p>
+            <div className="rich-explanation">{renderRich(explanation)}</div>
           )}
         </Face>
       </div>
