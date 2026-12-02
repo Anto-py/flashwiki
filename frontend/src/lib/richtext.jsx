@@ -1,4 +1,4 @@
-import { tokenize } from './richtext_tokens.js';
+import { codeLines, splitIndent, tokenize } from './richtext_tokens.js';
 
 // Affiche le texte d'une carte : paragraphes, code en ligne, blocs de code,
 // gras et trous. `holes` : interpréter <<…>> ; `reveal` : montrer la réponse
@@ -7,7 +7,16 @@ export function renderRich(text, { holes = false, reveal = false } = {}) {
   return tokenize(text, { holes }).map((block, i) =>
     block.kind === 'code' ? (
       <pre key={i} className="rich-code-block">
-        <code>{leaves(block.parts, reveal)}</code>
+        <code>
+          {codeLines(block.parts).map((line, j) => {
+            const { indent, parts } = splitIndent(line);
+            return (
+              <span key={j} className="rich-code-line" style={{ marginLeft: `${indent}ch` }}>
+                {parts.length ? leaves(parts, reveal) : ' '}
+              </span>
+            );
+          })}
+        </code>
       </pre>
     ) : (
       <p key={i} className="rich-p">

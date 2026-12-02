@@ -385,6 +385,7 @@ textarea {
 .rich-p {
   margin: 0 0 10px;
   white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 .rich-p:last-child {
@@ -399,23 +400,36 @@ textarea {
 .rich-code {
   font-size: 0.88em;
   background: var(--hover);
-  border-radius: 4px;
-  padding: 1px 5px;
+  border-radius: 3px;
+  /* Marge intérieure minimale : au-delà, « (`float`) » se lit « ( float ) ». */
+  padding: 0 2px;
 }
 
 .rich-code-block {
-  font-size: 15px;
+  /* 14 px : 31 caractères par ligne sur un écran de 375 px, 29 sur 360 ;
+     code_academie limite les lignes de code des cartes à 28. */
+  font-size: 14px;
   line-height: 1.45;
   background: var(--hover);
   border-left: 3px solid var(--accent);
   border-radius: 4px;
   padding: 10px 12px;
   margin: 0 0 10px;
-  white-space: pre;
-  overflow-x: auto;
+  /* Une carte se retourne au toucher : pas de défilement horizontal
+     possible. Une ligne trop longue revient donc à la ligne, et sa suite
+     est décalée de 2 caractères (retrait inversé) pour ne pas passer pour
+     une nouvelle ligne de Python. Les espaces d'indentation sont gardés. */
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
   min-width: 0;
   max-width: 100%;
   text-align: left;
+}
+
+.rich-code-line {
+  display: block;
+  padding-left: 2ch;
+  text-indent: -2ch;
 }
 
 .rich-hole {

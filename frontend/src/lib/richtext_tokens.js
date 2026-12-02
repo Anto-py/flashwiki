@@ -16,6 +16,13 @@ const TEXT_MARKS_HOLES = /<<(.+?)>>|\*\*([^*\n]+?)\*\*/g;
 const TEXT_MARKS = /\*\*([^*\n]+?)\*\*/g;
 const CODE_MARKS_HOLES = /<<(.+?)>>/g;
 
+// Typographie française, dans le texte seulement : espace insécable avant
+// « : ; ? ! » et à l'intérieur des guillemets, pour qu'aucune ligne ne
+// commence par un deux-points orphelin.
+export function frenchSpaces(s) {
+  return s.replace(/ ([:;?!»])/g, '\u00a0$1').replace(/« /g, '«\u00a0');
+}
+
 // Feuilles d'un segment : texte brut, trou, gras.
 function marks(s, re) {
   if (!re) return s ? [{ t: 'text', v: s }] : [];
@@ -40,12 +47,42 @@ function textBlock(s, holes) {
   const parts = [];
   let last = 0;
   for (const m of trimmed.matchAll(INLINE_RE)) {
-    if (m.index > last) parts.push(...marks(trimmed.slice(last, m.index), textRe));
+    if (m.index > last) parts.push(...marks(frenchSpaces(trimmed.slice(last, m.index)), textRe));
     parts.push({ t: 'code', parts: marks(m[1], codeRe) });
     last = m.index + m[0].length;
   }
-  if (last < trimmed.length) parts.push(...marks(trimmed.slice(last), textRe));
+  if (last < trimmed.length) parts.push(...marks(frenchSpaces(trimmed.slice(last)), textRe));
   return { kind: 'text', parts };
+}
+
+// Découpe les feuilles d'un bloc de code en lignes réelles : chaque ligne est
+// affichée à part, pour qu'une ligne trop longue revienne à la ligne en
+// retrait sans qu'on la confonde avec la ligne suivante.
+export function codeLines(parts) {
+  const lines = [[]];
+  for (const p of parts) {
+    if (p.t !== 'text') {
+      lines[lines.length - 1].push(p);
+      continue;
+    }
+    p.v.split('\n').forEach((chunk, i) => {
+      if (i > 0) lines.push([]);
+      if (chunk) lines[lines.length - 1].push({ t: 'text', v: chunk });
+    });
+  }
+  return lines;
+}
+
+// Indentation d'une ligne de code (espaces de tête), retirée du texte : la
+// ligne est alors décalée par sa marge, et sa suite, si elle revient à la
+// ligne, part de cette indentation et non du bord du bloc.
+export function splitIndent(line) {
+  const first = line[0];
+  if (!first || first.t !== 'text') return { indent: 0, parts: line };
+  const indent = first.v.length - first.v.trimStart().length;
+  if (indent === 0) return { indent: 0, parts: line };
+  const rest = first.v.slice(indent);
+  return { indent, parts: rest ? [{ t: 'text', v: rest }, ...line.slice(1)] : line.slice(1) };
 }
 
 /**

@@ -1,7 +1,7 @@
 // Découpage du texte des cartes (frontend/src/lib/richtext_tokens.js).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { tokenize } from '../../frontend/src/lib/richtext_tokens.js';
+import { codeLines, splitIndent, tokenize } from '../../frontend/src/lib/richtext_tokens.js';
 
 test('texte simple : un paragraphe, sauts de ligne conservés', () => {
   assert.deepEqual(tokenize('ligne 1\nligne 2'), [
@@ -56,4 +56,40 @@ test('trous : seulement avec holes, dans le texte comme dans le code', () => {
 test('texte vide ou absent : aucun bloc', () => {
   assert.deepEqual(tokenize(''), []);
   assert.deepEqual(tokenize(null), []);
+});
+
+test('codeLines : une ligne réelle par saut de ligne, trous gardés, ligne vide comprise', () => {
+  const [block] = tokenize('```python\ndef f(n):\n    return <<n>>\n\nprint(f(2))\n```', { holes: true });
+  assert.deepEqual(codeLines(block.parts), [
+    [{ t: 'text', v: 'def f(n):' }],
+    [{ t: 'text', v: '    return ' }, { t: 'hole', v: 'n' }],
+    [],
+    [{ t: 'text', v: 'print(f(2))' }],
+  ]);
+});
+
+test('splitIndent : l’indentation devient une marge, le texte la perd', () => {
+  assert.deepEqual(splitIndent([{ t: 'text', v: '    return ' }, { t: 'hole', v: 'n' }]), {
+    indent: 4,
+    parts: [{ t: 'text', v: 'return ' }, { t: 'hole', v: 'n' }],
+  });
+  assert.deepEqual(splitIndent([{ t: 'text', v: '    ' }, { t: 'hole', v: 'return' }]), {
+    indent: 4,
+    parts: [{ t: 'hole', v: 'return' }],
+  });
+  assert.deepEqual(splitIndent([{ t: 'text', v: 'x = 1' }]), { indent: 0, parts: [{ t: 'text', v: 'x = 1' }] });
+  assert.deepEqual(splitIndent([]), { indent: 0, parts: [] });
+});
+
+test('espaces insécables avant : ; ? ! dans le texte, jamais dans le code', () => {
+  const [block] = tokenize('vaut `None` : `print` montre ? « oui »');
+  assert.deepEqual(block.parts, [
+    { t: 'text', v: 'vaut ' },
+    { t: 'code', parts: [{ t: 'text', v: 'None' }] },
+    { t: 'text', v: '\u00a0: ' },
+    { t: 'code', parts: [{ t: 'text', v: 'print' }] },
+    { t: 'text', v: ' montre\u00a0? «\u00a0oui\u00a0»' },
+  ]);
+  const [code] = tokenize('```python\nprint("Prix : 9")\n```');
+  assert.deepEqual(code.parts, [{ t: 'text', v: 'print("Prix : 9")' }]);
 });
