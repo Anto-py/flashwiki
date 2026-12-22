@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { pool, query } from '../db/client.js';
 import { requireAuth } from '../lib/auth.js';
-import { requireImportToken } from '../lib/tokens.js';
+import { requireImportToken, requireReadToken } from '../lib/tokens.js';
 import { recomputeIntroOrder } from '../lib/shuffle.js';
 
 const router = Router();
@@ -25,6 +25,27 @@ router.get('/', requireAuth, async (req, res, next) => {
       [req.userId]
     );
     res.json({ decks: rows });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// Cartes dues du compte, pour un jeton `lecture` (routine Morning) : des
+// compteurs seulement, jamais le texte d'une carte. Même définition que
+// l'accueil : carte déjà vue dont l'échéance est passée.
+router.get('/due', requireReadToken, async (req, res, next) => {
+  try {
+    const { rows } = await query(
+      `SELECT d.slug, d.name,
+              COUNT(c.*) FILTER (WHERE c.state != 'new' AND c.due_date <= NOW())::int AS due
+         FROM decks d
+         LEFT JOIN cards c ON c.deck_id = d.id AND c.user_id = $1
+        WHERE d.user_id = $1
+        GROUP BY d.id
+        ORDER BY d.id`,
+      [req.userId]
+    );
+    res.json({ due: rows.reduce((sum, d) => sum + d.due, 0), decks: rows, at: new Date().toISOString() });
   } catch (err) {
     next(err);
   }

@@ -311,3 +311,82 @@ test('replace_prefix : une carte hors du préfixe est refusée', async () => {
   });
   assert.equal(res.status, 400);
 });
+
+async function readToken(user) {
+  const res = await fetch(`${BASE}/api/tokens`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ username: user.username, password: user.password, scope: 'lecture' }),
+  });
+  assert.equal(res.status, 201);
+  const body = await res.json();
+  assert.equal(body.scope, 'lecture');
+  assert.match(body.token, /^fw_lec_/);
+  return body.token;
+}
+
+test('jeton lecture : compteurs de cartes dues du seul compte, sans texte de carte', async () => {
+  const bob = await admin.query(`SELECT id FROM users WHERE username = 'bob'`);
+  const bobId = bob.rows[0].id;
+  // Une carte due hier et une carte due demain dans le paquet vault de Bob.
+  await admin.query(
+    `INSERT INTO cards (user_id, deck_id, source_file, type, front, back, state, due_date)
+     SELECT $1, d.id, 'Memoire/_wiki/test/bob-due', 'recto_verso', 'q', 'r', 'review', v.due
+       FROM decks d, (VALUES (NOW() - interval '1 day'), (NOW() + interval '1 day')) AS v(due)
+      WHERE d.user_id = $1 AND d.slug = 'vault'`,
+    [bobId]
+  );
+  const expected = await admin.query(
+    `SELECT COUNT(*)::int AS n FROM cards
+      WHERE user_id = $1 AND state != 'new' AND due_date <= NOW()`,
+    [bobId]
+  );
+  const token = await readToken(BOB);
+  const res = await fetch(`${BASE}/api/decks/due`, { headers: { Authorization: `Bearer ${token}` } });
+  assert.equal(res.status, 200);
+  const body = await res.json();
+  assert.equal(body.due, expected.rows[0].n);
+  assert.ok(body.due >= 1);
+  assert.ok(body.decks.length >= 1);
+  for (const deck of body.decks) {
+    assert.deepEqual(Object.keys(deck).sort(), ['due', 'name', 'slug']);
+  }
+  assert.equal(body.decks.reduce((s, d) => s + d.due, 0), body.due);
+});
+
+test('jeton lecture : n’ouvre ni les routes de session ni l’import', async () => {
+  const token = await readToken(ALICE);
+  const dash = await fetch(`${BASE}/api/dashboard`, { headers: { Authorization: `Bearer ${token}` } });
+  assert.equal(dash.status, 401);
+  const imp = await fetch(`${BASE}/api/decks/code_academie/cards`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+    body: JSON.stringify({ cards: [{ external_id: 'x', theme: 'T', type: 'recto_verso', front: 'a', back: 'b' }] }),
+  });
+  assert.equal(imp.status, 401);
+});
+
+test('/api/decks/due refuse une session et un jeton d’import', async () => {
+  const session = (await (await login(ALICE)).json()).token;
+  const bySession = await fetch(`${BASE}/api/decks/due`, { headers: { Authorization: `Bearer ${session}` } });
+  assert.equal(bySession.status, 401);
+  const tokenRes = await fetch(`${BASE}/api/tokens`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ username: ALICE.username, password: ALICE.password }),
+  });
+  const { token: importToken } = await tokenRes.json();
+  const byImport = await fetch(`${BASE}/api/decks/due`, { headers: { Authorization: `Bearer ${importToken}` } });
+  assert.equal(byImport.status, 401);
+  const anonymous = await fetch(`${BASE}/api/decks/due`);
+  assert.equal(anonymous.status, 401);
+});
+
+test('POST /api/tokens refuse une portée inconnue', async () => {
+  const res = await fetch(`${BASE}/api/tokens`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ username: ALICE.username, password: ALICE.password, scope: 'admin' }),
+  });
+  assert.equal(res.status, 400);
+});
