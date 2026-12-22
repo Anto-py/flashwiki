@@ -390,3 +390,11 @@ test('POST /api/tokens refuse une portée inconnue', async () => {
   });
   assert.equal(res.status, 400);
 });
+
+test('jeton refusé : la réponse dit la longueur et le début de ce qui a été reçu', async () => {
+  const res = await fetch(`${BASE}/api/decks/due`, { headers: { Authorization: 'Bearer Bearer fw_lec_inconnu' } });
+  assert.equal(res.status, 401);
+  const body = await res.json();
+  assert.equal(body.error, 'invalid lecture token');
+  assert.deepEqual(body.received, { length: 'Bearer fw_lec_inconnu'.length, start: 'Bearer ' });
+});

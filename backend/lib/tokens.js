@@ -36,7 +36,14 @@ function requireToken(scope) {
           WHERE token_hash = $1 AND scope = $2 AND revoked_at IS NULL`,
         [sha256(token), scope]
       );
-      if (rows.length === 0) return res.status(401).json({ error: `invalid ${scope} token` });
+      // Longueur et début de ce qui a été reçu : de quoi diagnostiquer un secret
+      // mal posé (valeur collée de travers, préfixe doublé) sans livrer un jeton.
+      if (rows.length === 0) {
+        return res.status(401).json({
+          error: `invalid ${scope} token`,
+          received: { length: token.length, start: token.slice(0, 7) },
+        });
+      }
       req.userId = rows[0].user_id;
       req.tokenId = rows[0].id;
       next();
